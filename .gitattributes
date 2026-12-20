@@ -1,0 +1,16 @@
+/.ddev/ export-ignore
+/Build/ export-ignore
+/Tests/ export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/.gitlab-ci.yml export-ignore
+/.php-cs-fixer.dist.php export-ignore
+/CLAUDE.md export-ignore
+/package.json export-ignore
+/package-lock.json export-ignore
+/phpstan.neon export-ignore
+/phpunit.xml.dist export-ignore
+/playwright.config.ts export-ignore
+/tsconfig.json export-ignore
+/vite.config.ts export-ignore
+/Tests/Unit/Fixtures/Flavors/Windows.md -text

@@ -1,0 +1,2 @@
+# cat=basic; type=string; label=Documentation folder: With the Markdown files to show, relative to the project root or absolute, but never the project root itself or a folder above it. Backend users with access to the module can read its Markdown files and open the images, JSON, YAML, TXT and CSV files these link.
+documentationPath = Documentation

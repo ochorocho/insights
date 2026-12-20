@@ -1,0 +1,25 @@
+{
+  "name": "insights",
+  "private": true,
+  "license": "GPL-2.0-or-later",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "watch": "vite build --watch --mode development",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": "~22 || ~24"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "^24.19.2",
+    "typescript": "^7.0.2",
+    "vite": "^7.3.0",
+    "vite-plugin-typo3": "^3.0.0"
+  },
+  "dependencies": {
+    "@codemirror/legacy-modes": "^6.5.5",
+    "mermaid": "^12.1.0"
+  }
+}

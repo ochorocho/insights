@@ -1,0 +1,412 @@
+/* Insights: navigation | document | contents, one column on narrow screens.
+   What stays of the docheader while scrolling (TYPO3's own measure, per
+   breakpoint): what sticks here, and a heading jumped to, comes below it. */
+.boombox-insights {
+  --boombox-sticky-top: calc(var(--module-docheader-sticky-height, 0px) + 1rem);
+
+  display: grid;
+  grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr) minmax(10rem, 14rem);
+  gap: 2rem;
+  align-items: start;
+}
+
+@media (max-width: 1199px) {
+  .boombox-insights {
+    grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr);
+  }
+
+  .boombox-insights__toc {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .boombox-insights {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  /* One column: the documents fold away above the text instead of
+     standing over it. */
+  .boombox-insights__nav {
+    margin-top: 0.75rem;
+  }
+}
+
+/* Search and pages scroll together within the window; the search stays
+   on top of them. */
+.boombox-insights__menu {
+  position: sticky;
+  top: var(--boombox-sticky-top);
+  max-height: calc(100vh - var(--boombox-sticky-top) - 1rem);
+  overflow-y: auto;
+
+  > summary {
+    display: none;
+  }
+
+  @media (max-width: 767px) {
+    position: static;
+    max-height: none;
+    overflow-y: visible;
+
+    > summary {
+      display: list-item;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--typo3-component-border-color);
+      border-radius: var(--typo3-component-border-radius);
+      font-weight: 600;
+      cursor: pointer;
+    }
+  }
+}
+
+.boombox-insights__toc {
+  max-height: calc(100vh - var(--boombox-sticky-top) - 1rem);
+  overflow-y: auto;
+}
+
+.boombox-insights__toc {
+  position: sticky;
+  top: var(--boombox-sticky-top);
+}
+
+/* "Hide pages" in the docheader: the text takes the navigation's room. */
+.boombox-insights.is-pages-hidden {
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, 14rem);
+
+  @media (max-width: 1199px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .boombox-insights__menu {
+    display: none;
+  }
+}
+
+/* The column may shrink below its content: a command in a hit, which
+   does not wrap, would widen it over the text otherwise. */
+.boombox-insights__menu,
+.boombox-insights__search,
+.boombox-insights__results,
+.boombox-insights__results > * {
+  min-width: 0;
+}
+
+.boombox-insights__search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-bottom: 1rem;
+  background: var(--module-bg);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.boombox-insights__results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+
+  &[hidden] {
+    display: none;
+  }
+
+  .form-text {
+    margin: 0;
+  }
+
+  .list-group-item {
+    display: block;
+    min-width: 0;
+  }
+
+  mark {
+    padding: 0;
+    background: var(--typo3-surface-container-warning);
+    color: inherit;
+  }
+}
+
+.boombox-insights__result-title {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.boombox-insights__result-text {
+  display: block;
+  overflow-wrap: anywhere;
+  margin-top: 0.15rem;
+  font-size: 0.875em;
+  color: var(--typo3-text-color-variant);
+}
+
+/* The current page's z-index (Bootstrap's) stays among the pages: it
+   scrolls under the search, not over it. */
+.boombox-insights__nav {
+  isolation: isolate;
+}
+
+.boombox-insights__nav[hidden] {
+  display: none;
+}
+
+.boombox-insights__section {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--typo3-text-color-variant);
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+.boombox-insights__document {
+  max-width: 52rem;
+  line-height: 1.6;
+
+  h1 {
+    margin-bottom: 1rem;
+  }
+
+  h2 {
+    margin-top: 2.25rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 1px solid var(--typo3-component-border-color);
+  }
+
+  h3,
+  h4 {
+    margin-top: 1.75rem;
+  }
+
+  h1, h2, h3, h4, .footnote, .footnote-ref {
+    scroll-margin-top: var(--boombox-sticky-top);
+  }
+
+  .heading-permalink {
+    margin-inline-start: 0.4em;
+    font-size: 0.8em;
+    color: var(--typo3-text-color-variant);
+    text-decoration: none;
+    opacity: 0;
+  }
+
+  :is(h1, h2, h3, h4, h5, h6):is(:hover, :focus-within) .heading-permalink {
+    opacity: 1;
+  }
+
+  pre {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--typo3-component-border-color);
+    border-radius: var(--typo3-component-border-radius);
+    background: var(--typo3-surface-container-low);
+    overflow-x: auto;
+  }
+
+  /* CodeMirror's classHighlighter; every colour has 4.5:1 on the block. */
+  pre {
+    .tok-comment, .tok-meta {
+      color: light-dark(#59636e, #9ba5b0);
+    }
+
+    .tok-keyword, .tok-operator, .tok-deleted {
+      color: light-dark(#b3192a, #ff8a80);
+    }
+
+    .tok-string, .tok-string2, .tok-inserted {
+      color: light-dark(#0f5f2c, #8ddb8c);
+    }
+
+    .tok-number, .tok-bool, .tok-atom, .tok-literal, .tok-propertyName {
+      color: light-dark(#0550ae, #8cc8ff);
+    }
+
+    .tok-typeName, .tok-className, .tok-namespace, .tok-macroName, .tok-labelName, .tok-definition {
+      color: light-dark(#6f3cc0, #d2b0ff);
+    }
+  }
+
+  :not(pre) > code {
+    padding: 0.1em 0.3em;
+    border-radius: 4px;
+    background: var(--typo3-surface-container-low);
+  }
+
+  table {
+    display: block;
+    overflow-x: auto;
+  }
+
+  blockquote {
+    margin: 1rem 0;
+    padding: 0.25rem 1rem;
+    border-inline-start: 4px solid var(--typo3-component-border-color);
+    color: var(--typo3-text-color-variant);
+  }
+
+  img {
+    max-width: 100%;
+  }
+
+  .callout {
+    margin: 1rem 0;
+  }
+
+  .footnotes {
+    font-size: 0.875em;
+  }
+}
+
+.boombox-insights__example {
+  position: relative;
+}
+
+/* Copy, in the example's corner: shown on hover and focus, always on touch. */
+.boombox-insights__copy {
+  position: absolute;
+  inset-block-start: 0.4rem;
+  inset-inline-end: 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  opacity: 0;
+  transition: opacity 0.15s;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  @media (hover: none) {
+    opacity: 1;
+  }
+}
+
+.boombox-insights__example:is(:hover, :focus-within) .boombox-insights__copy {
+  opacity: 1;
+}
+
+.boombox-insights__diagram {
+  margin: 1.25rem 0;
+  padding: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--typo3-component-border-radius);
+  overflow-x: auto;
+  text-align: center;
+  cursor: zoom-in;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--typo3-component-border-color);
+  }
+
+  svg {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+.boombox-insights__toc {
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-inline-start: 2px solid var(--typo3-component-border-color);
+  }
+
+  a {
+    display: block;
+    margin-inline-start: -2px;
+    padding: 0.2rem 0.75rem;
+    border-inline-start: 2px solid transparent;
+    color: var(--typo3-text-color-variant);
+    text-decoration: none;
+
+    &:hover,
+    &[aria-current] {
+      border-inline-start-color: var(--typo3-text-color-link);
+      color: var(--typo3-text-color-link);
+    }
+  }
+}
+
+.boombox-insights__toc-3 a {
+  padding-inline-start: 1.5rem;
+  font-size: 0.9em;
+}
+
+/* A diagram, large: over the whole module frame. */
+.boombox-diagram-viewer {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--typo3-surface-base);
+  color: var(--typo3-component-color);
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &::backdrop {
+    background: transparent;
+  }
+}
+
+.boombox-diagram-viewer__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--typo3-component-border-color);
+  background: var(--typo3-component-bg);
+}
+
+.boombox-diagram-viewer__level {
+  min-width: 4.5rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.boombox-diagram-viewer__hint {
+  color: var(--typo3-text-color-variant);
+  font-size: 0.875em;
+}
+
+.boombox-diagram-viewer__close {
+  margin-inline-start: auto;
+}
+
+.boombox-diagram-viewer__stage {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+
+  &.is-dragging {
+    cursor: grabbing;
+  }
+}
+
+.boombox-diagram-viewer__canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+
+  svg {
+    display: block;
+    max-width: none;
+  }
+}

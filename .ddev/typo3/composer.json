@@ -1,0 +1,42 @@
+{
+	"name": "ochorocho/insights-dev",
+	"description": "Development TYPO3 installation for EXT:insights, copied to Build/ by .ddev/scripts/setup-typo3.sh",
+	"type": "project",
+	"license": "GPL-2.0-or-later",
+	"minimum-stability": "dev",
+	"prefer-stable": true,
+	"repositories": [
+		{ "type": "path", "url": "../", "options": { "symlink": true } },
+		{ "type": "path", "url": "../Tests/Fixtures/Extensions/*", "options": { "symlink": true } }
+	],
+	"require": {
+		"ochorocho/boombox": "@dev",
+		"ochorocho/insights": "@dev",
+		"praetorius/vite-asset-collector": "dev-main as 2.0.0",
+		"typo3/cms-backend": "dev-main",
+		"typo3/cms-core": "dev-main",
+		"typo3/cms-extbase": "dev-main",
+		"typo3/cms-filelist": "dev-main",
+		"typo3/cms-fluid": "dev-main",
+		"typo3/cms-frontend": "dev-main",
+		"typo3/cms-install": "dev-main",
+		"typo3/cms-setup": "dev-main"
+	},
+	"require-dev": {
+		"phpstan/phpstan": "^2.1",
+		"phpunit/phpunit": "^12.0",
+		"typo3/coding-standards": "^0.9.0"
+	},
+	"autoload-dev": {
+		"psr-4": {
+			"Ochorocho\\Insights\\Tests\\": "../Tests/"
+		}
+	},
+	"config": {
+		"allow-plugins": {
+			"typo3/class-alias-loader": true,
+			"typo3/cms-composer-installers": true
+		},
+		"sort-packages": true
+	}
+}

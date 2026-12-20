@@ -1,0 +1,10 @@
+/Build/
+/node_modules/
+/playwright-report/
+/test-results/
+.php-cs-fixer.cache
+.DS_Store
+/phpunit.xml
+/.npm/
+/.composer-cache/
+/.ddev/.env.playwright

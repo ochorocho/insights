@@ -1,0 +1,57 @@
+<html
+    xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+    xmlns:vite="http://typo3.org/ns/Praetorius/ViteAssetCollector/ViewHelpers"
+    data-namespace-typo3-fluid="true"
+>
+
+<f:layout name="Module" />
+
+<f:section name="Content">
+    <vite:asset entry="EXT:insights/Resources/Private/Assets/Backend/insights.ts" />
+
+    <div class="boombox-insights">
+        <details class="boombox-insights__menu" id="boombox-insights-pages" open>
+            <summary>Documents</summary>
+        <div class="boombox-insights__search" data-search-url="{searchUrl}">
+            <input type="search" class="form-control t3js-clearable" placeholder="Search the documentation" aria-label="Search the documentation"
+                aria-controls="boombox-insights-results" autocomplete="off" data-docs-search>
+            <div class="boombox-insights__results" id="boombox-insights-results" data-docs-results hidden>
+                <p class="form-text" role="status" aria-live="polite" data-docs-count></p>
+                <div class="list-group" data-docs-list></div>
+            </div>
+        </div>
+        <nav class="boombox-insights__nav" aria-label="Documents">
+            <f:for each="{sections}" as="section">
+                <f:if condition="{section.title}">
+                    <h2 class="boombox-insights__section">{section.title}</h2>
+                </f:if>
+                <div class="list-group">
+                    <f:for each="{section.documents}" as="entry">
+                        <f:if condition="{entry.active}">
+                            <f:then><a href="{entry.url}" class="list-group-item list-group-item-action active" aria-current="page">{entry.title}</a></f:then>
+                            <f:else><a href="{entry.url}" class="list-group-item list-group-item-action">{entry.title}</a></f:else>
+                        </f:if>
+                    </f:for>
+                </div>
+            </f:for>
+        </nav>
+        </details>
+
+        <article class="boombox-insights__document" data-path="{path}">
+            <f:format.raw>{document.html}</f:format.raw>
+        </article>
+
+        <f:if condition="{document.headings}">
+            <aside class="boombox-insights__toc" aria-labelledby="boombox-insights-toc">
+                <h2 class="boombox-insights__section" id="boombox-insights-toc">On this page</h2>
+                <ul>
+                    <f:for each="{document.headings}" as="heading">
+                        <li class="boombox-insights__toc-{heading.level}"><a href="#{heading.id}">{heading.text}</a></li>
+                    </f:for>
+                </ul>
+            </aside>
+        </f:if>
+    </div>
+</f:section>
+
+</html>

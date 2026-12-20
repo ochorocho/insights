@@ -1,0 +1,14 @@
+{
+	"name": "ochorocho/boombox",
+	"description": "Stand-in for EXT:boombox: only the module group EXT:insights sits in",
+	"type": "typo3-cms-extension",
+	"license": "GPL-2.0-or-later",
+	"require": {
+		"typo3/cms-core": "^15.0"
+	},
+	"extra": {
+		"typo3/cms": {
+			"extension-key": "boombox"
+		}
+	}
+}

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+	<file source-language="en" datatype="plaintext" original="EXT:insights/Resources/Private/Language/Modules/insights.xlf" date="2026-10-07T00:00:00Z" product-name="insights">
+		<header/>
+		<body>
+			<trans-unit id="title">
+				<source>Insights</source>
+			</trans-unit>
+			<trans-unit id="short_description">
+				<source>The Boombox documentation: hardware, setup, settings and troubleshooting</source>
+			</trans-unit>
+			<trans-unit id="description">
+				<source>The Boombox documentation: hardware, setup, settings and troubleshooting.</source>
+			</trans-unit>
+		</body>
+	</file>
+</xliff>
