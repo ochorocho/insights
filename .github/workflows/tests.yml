@@ -1,0 +1,70 @@
+# The same jobs as .gitlab-ci.yml.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+          coverage: none
+      - name: Composer cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ hashFiles('.ddev/typo3/composer.json') }}
+          restore-keys: composer-
+      # No lock file: TYPO3 is dev-main, as in the DDEV setup
+      - run: |
+          mkdir -p Build
+          cp .ddev/typo3/composer.json Build/composer.json
+          composer update --working-dir=Build --no-interaction --no-progress
+      - run: Build/vendor/bin/phpunit
+      - run: Build/vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+      - run: Build/vendor/bin/php-cs-fixer fix --dry-run --diff
+
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+
+  # ddev start installs TYPO3 with the test data and builds the assets
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ddev/github-action-setup-ddev@v1
+        with:
+          autostart: false
+      - run: ddev start -y
+      - run: ddev playwright test
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7
