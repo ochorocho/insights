@@ -23,7 +23,14 @@ final class DocumentationTree
 {
     private const DEFAULT_FOLDER = 'Documentation';
 
-    private const INDEX = 'README.md';
+    /** The first document, whose links give the order: GitHub's, else VitePress' */
+    private const INDEXES = ['README.md', 'index.md'];
+
+    /** Where VitePress takes files from that are addressed from the root ("/logo.svg") */
+    private const PUBLIC = 'public';
+
+    /** Folders left out unless configured otherwise: a name anywhere, or a path below the folder */
+    public const DEFAULT_EXCLUDED = 'node_modules';
 
     /** What a document may offer for download: data, never pages or scripts a browser would run */
     private const DOWNLOADS = ['json', 'yaml', 'yml', 'txt', 'csv'];
@@ -45,11 +52,21 @@ final class DocumentationTree
     /** The folder's real path, null when it is missing or refused */
     private readonly ?string $root;
 
+    /** @var list<string> Folder names that are left out wherever they are */
+    private readonly array $excludedNames;
+
+    /** @var list<string> Folder paths below the root that are left out */
+    private readonly array $excludedPaths;
+
     /** @var list<array{path: string, title: string, section: string}>|null */
     private ?array $documents = null;
 
-    public function __construct(string $folder)
+    /** @param string $excluded Comma-separated: folder names, or paths below the folder */
+    public function __construct(string $folder, string $excluded = self::DEFAULT_EXCLUDED)
     {
+        $entries = array_values(array_filter(array_map(static fn (string $entry): string => trim($entry, " \t/"), explode(',', $excluded))));
+        $this->excludedNames = array_values(array_filter($entries, static fn (string $entry): bool => !str_contains($entry, '/')));
+        $this->excludedPaths = array_values(array_filter($entries, static fn (string $entry): bool => str_contains($entry, '/')));
         $this->folder = rtrim(trim($folder), '/') ?: self::DEFAULT_FOLDER;
         $project = Environment::getProjectPath();
         $root = realpath(PathUtility::isAbsolutePath($this->folder) ? $this->folder : $project . '/' . $this->folder);
@@ -60,7 +77,11 @@ final class DocumentationTree
     /** How the container makes it, see Services.yaml */
     public static function fromConfiguration(ExtensionConfiguration $configuration): self
     {
-        return new self((string)$configuration->get('insights', 'documentationPath'));
+        $settings = (array)$configuration->get('insights');
+        $folder = $settings['documentationPath'] ?? '';
+        $excluded = $settings['excludeFolders'] ?? self::DEFAULT_EXCLUDED;
+
+        return new self(is_string($folder) ? $folder : '', is_string($excluded) ? $excluded : self::DEFAULT_EXCLUDED);
     }
 
     /** @return list<array{path: string, title: string, section: string}> */
@@ -70,8 +91,9 @@ final class DocumentationTree
             return $this->documents;
         }
         $paths = $this->files();
-        $order = array_flip($this->linkedFrom(self::INDEX, $paths));
-        usort($paths, static fn (string $a, string $b): int => [$a !== self::INDEX, $order[$a] ?? PHP_INT_MAX, $a] <=> [$b !== self::INDEX, $order[$b] ?? PHP_INT_MAX, $b]);
+        $index = array_values(array_intersect(self::INDEXES, $paths))[0] ?? '';
+        $order = array_flip($this->linkedFrom($index, $paths));
+        usort($paths, static fn (string $a, string $b): int => [$a !== $index, $order[$a] ?? PHP_INT_MAX, $a] <=> [$b !== $index, $order[$b] ?? PHP_INT_MAX, $b]);
 
         return $this->documents = array_map(fn (string $path): array => [
             'path' => $path,
@@ -170,15 +192,43 @@ final class DocumentationTree
     public function resolveLink(string $from, string $href): ?array
     {
         [$target, $fragment] = array_pad(explode('#', $href, 2), 2, '');
-        $path = $this->find($this->relative($from, $target));
+        $path = $this->relative($from, $target);
+        if ($path === null) {
+            return null;
+        }
+        foreach (self::documentsNamedBy($path, str_ends_with($target, '/')) as $candidate) {
+            if ($this->find($candidate) !== null) {
+                return ['path' => $candidate, 'fragment' => $fragment];
+            }
+        }
 
-        return $path === null ? null : ['path' => $path, 'fragment' => $fragment];
+        return null;
+    }
+
+    /**
+     * The documents a link may mean: as written, VitePress' "setup" and
+     * "setup.html" for "setup.md", a folder for its index.
+     *
+     * @return list<string>
+     */
+    private static function documentsNamedBy(string $path, bool $folder): array
+    {
+        if ($folder || $path === '') {
+            $base = $path === '' ? '' : $path . '/';
+
+            return array_map(static fn (string $index): string => $base . $index, self::INDEXES);
+        }
+        if (str_ends_with($path, '.html')) {
+            return [substr($path, 0, -5) . '.md'];
+        }
+
+        return str_ends_with($path, '.md') ? [$path] : [$path . '.md', $path . '/index.md', $path . '/README.md'];
     }
 
     /** A relative link from one document resolved to a file here it offers for download, else null. */
     public function resolveDownload(string $from, string $href): ?string
     {
-        $path = $this->relative($from, explode('#', $href, 2)[0]);
+        $path = $this->relative($from, explode('#', $href, 2)[0], self::PUBLIC);
 
         return $path !== null && $this->download($path) !== null ? $path : null;
     }
@@ -186,7 +236,7 @@ final class DocumentationTree
     /** A relative address from one document resolved to an image here, else null. */
     public function resolveImage(string $from, string $src): ?string
     {
-        $path = $this->relative($from, explode('#', $src, 2)[0]);
+        $path = $this->relative($from, explode('#', $src, 2)[0], self::PUBLIC);
 
         return $path !== null && $this->image($path) !== null ? $path : null;
     }
@@ -225,15 +275,46 @@ final class DocumentationTree
         return $file === null || str_contains(substr($file, strlen((string)$this->root)), DIRECTORY_SEPARATOR . '.') ? null : $file;
     }
 
-    /** The real path of a file here, else null: a symlink must not lead outside the folder. */
+    /**
+     * The real path of a file here, else null: a symlink must not lead outside
+     * the folder, nor into an excluded one.
+     */
     private function file(string $path): ?string
     {
-        if ($this->root === null || str_contains($path, "\0")) {
+        if ($this->root === null || str_contains($path, "\0") || $this->isExcluded(dirname($path))) {
             return null;
         }
         $file = realpath($this->root . '/' . $path);
+        if ($file === false || !is_file($file) || !self::isWithin($file, $this->root)) {
+            return null;
+        }
 
-        return $file !== false && is_file($file) && self::isWithin($file, $this->root) ? $file : null;
+        return $this->isExcluded(dirname($this->below($file))) ? null : $file;
+    }
+
+    /** Whether a folder below the root ("." for the root) is excluded, or lies in one */
+    private function isExcluded(string $folder): bool
+    {
+        $folder = trim($folder, '/');
+        if ($folder === '.' || $folder === '') {
+            return false;
+        }
+        if (array_intersect(explode('/', $folder), $this->excludedNames) !== []) {
+            return true;
+        }
+        foreach ($this->excludedPaths as $excluded) {
+            if (str_starts_with($folder . '/', $excluded . '/')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** A real path below the root, relative to it with "/" */
+    private function below(string $file): string
+    {
+        return str_replace(DIRECTORY_SEPARATOR, '/', substr($file, strlen((string)$this->root) + 1));
     }
 
     private static function isWithin(string $path, string $folder): bool
@@ -241,14 +322,18 @@ final class DocumentationTree
         return $path === $folder || str_starts_with($path, rtrim($folder, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR);
     }
 
-    /** A link's target as a path below the folder, or null when it leads elsewhere. */
-    private function relative(string $from, string $target): ?string
+    /**
+     * A link's target as a path below the folder, or null when it leads
+     * elsewhere. One from the root ("/guide/setup") starts at the folder, or
+     * at $root below it, as VitePress' "/logo.svg" does at public/.
+     */
+    private function relative(string $from, string $target, string $root = ''): ?string
     {
-        if ($target === '' || $target[0] === '/' || preg_match('/^[a-z][a-z0-9+.-]*:/i', $target) === 1) {
+        if ($target === '' || str_starts_with($target, '//') || preg_match('/^[a-z][a-z0-9+.-]*:/i', $target) === 1) {
             return null;
         }
         $parts = [];
-        $base = dirname($from);
+        $base = $target[0] === '/' ? $root : dirname($from);
         foreach (explode('/', ($base === '.' ? '' : $base . '/') . rawurldecode($target)) as $part) {
             if ($part === '..') {
                 if ($parts === []) {
@@ -270,12 +355,18 @@ final class DocumentationTree
             return [];
         }
         $paths = [];
-        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->root, \FilesystemIterator::SKIP_DOTS));
+        $directories = new \RecursiveCallbackFilterIterator(
+            new \RecursiveDirectoryIterator($this->root, \FilesystemIterator::SKIP_DOTS),
+            // Never descend into an excluded folder: node_modules is large
+            // Nor into a hidden one, such as .vitepress or .github
+            fn (\SplFileInfo $entry): bool => !$entry->isDir() || (!str_starts_with($entry->getFilename(), '.') && !$this->isExcluded($this->below($entry->getPathname()))),
+        );
+        $files = new \RecursiveIteratorIterator($directories);
         foreach ($files as $file) {
             if (!$file instanceof \SplFileInfo || strtolower($file->getExtension()) !== 'md') {
                 continue;
             }
-            $path = str_replace(DIRECTORY_SEPARATOR, '/', substr($file->getPathname(), strlen($this->root) + 1));
+            $path = $this->below($file->getPathname());
             if ($this->file($path) !== null) {
                 $paths[] = $path;
             }
@@ -293,7 +384,7 @@ final class DocumentationTree
      */
     private function linkedFrom(string $index, array $paths): array
     {
-        if (!in_array($index, $paths, true)) {
+        if ($index === '' || !in_array($index, $paths, true)) {
             return [];
         }
         preg_match_all('/\]\(([^)\s#]+\.md)(?:#[^)]*)?\)/', (string)file_get_contents($this->root . '/' . $index), $matches);

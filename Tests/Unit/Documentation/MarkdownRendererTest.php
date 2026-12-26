@@ -143,6 +143,89 @@ final class MarkdownRendererTest extends TestCase
     }
 
     #[Test]
+    public function vitepressContainersAreCallouts(): void
+    {
+        $html = $this->render('index.md', 'VitePress')['html'];
+
+        self::assertStringContainsString('<div class="callout callout-success"><div class="callout-content"><div class="callout-title">Tip</div><div class="callout-body"><p>Turn it up.</p>', $html);
+        self::assertStringContainsString('<div class="callout-title">Mind the volume</div><div class="callout-body"><p>Your <strong>ears</strong>.</p>', $html);
+        self::assertStringContainsString('<div class="callout callout-danger"><div class="callout-content"><div class="callout-title">Danger</div>', $html);
+        self::assertStringContainsString('<div class="callout callout-info"><div class="callout-content"><div class="callout-title">Info</div>', $html);
+        self::assertStringNotContainsString(':::', $html);
+    }
+
+    #[Test]
+    public function vitepressDetailsFold(): void
+    {
+        $html = $this->render('index.md', 'VitePress')['html'];
+
+        self::assertStringContainsString('<details open><summary>Click to see the pins</summary><p>Pin 12 is SCLK.</p></details>', $html);
+        self::assertStringContainsString('<details><summary>Details</summary><p>Folded away.</p></details>', $html);
+    }
+
+    #[Test]
+    public function vitepressContainersNestWithLongerFences(): void
+    {
+        $html = $this->render('index.md', 'VitePress')['html'];
+        $outer = strpos($html, '<div class="callout-title">Outer</div>');
+        $inner = strpos($html, '<p>Inner warning.</p>');
+        $after = strpos($html, '<p>Still outer.</p>');
+
+        self::assertNotFalse($outer);
+        self::assertGreaterThan($outer, $inner);
+        self::assertGreaterThan($inner, $after);
+    }
+
+    #[Test]
+    public function otherVitepressContainersShowTheirContent(): void
+    {
+        $html = $this->render('index.md', 'VitePress')['html'];
+
+        self::assertStringContainsString('<code class="language-sh">sudo apt install boombox', $html);
+        self::assertStringContainsString('<code class="language-ts">const a = 1;', $html);
+        self::assertStringContainsString('<code class="language-js">console.log(1);', $html);
+        self::assertStringContainsString('<p>Kept text.</p>', $html);
+        self::assertStringNotContainsString('code-group', $html);
+        self::assertStringNotContainsString('unknown-thing', $html);
+        self::assertStringNotContainsString('[[toc]]', $html);
+    }
+
+    #[Test]
+    public function vitepressLinksStayInTheModule(): void
+    {
+        $html = $this->render('index.md', 'VitePress')['html'];
+
+        self::assertSame(3, substr_count($html, 'href="/module?doc=guide%2Fsetup.md"'));
+        self::assertStringContainsString('href="/module?doc=guide%2Fsetup.md#first-start"', $html);
+        self::assertStringContainsString('href="/module?doc=guide%2Findex.md"', $html);
+        self::assertStringContainsString('href="/module?download=public%2Fdashboard.json"', $html);
+        self::assertStringContainsString('href="//example.org/page"', $html);
+    }
+
+    #[Test]
+    public function vitepressImagesComeFromPublic(): void
+    {
+        $html = $this->render('index.md', 'VitePress')['html'];
+        $renderer = new MarkdownRenderer(new DocumentationTree(__DIR__ . '/../Fixtures/VitePress'));
+
+        self::assertStringContainsString('src="/module?image=public%2Fwiring.svg"', $html);
+        self::assertStringContainsString('src="/module?image=public%2Fimg%2Fpin.png"', $html);
+        self::assertStringContainsString('src="/nowhere.svg"', $html);
+        self::assertTrue($renderer->offers('index.md', 'public/wiring.svg'));
+    }
+
+    #[Test]
+    public function vitepressContainersAreFoundByTheSearch(): void
+    {
+        $renderer = new MarkdownRenderer(new DocumentationTree(__DIR__ . '/../Fixtures/VitePress'));
+        $text = $renderer->sections('index.md')[0]['text'];
+
+        foreach (['Mind the volume', 'Turn it up.', 'Click to see the pins', 'Pin 12 is SCLK.', 'Inner warning.', 'Kept text.'] as $expected) {
+            self::assertStringContainsString($expected, $text);
+        }
+    }
+
+    #[Test]
     public function rawHtmlIsEscaped(): void
     {
         $html = $this->render('Hardware/Wiring.md')['html'];

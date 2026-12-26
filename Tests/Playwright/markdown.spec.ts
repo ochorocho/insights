@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { openModule } from './support/backend.ts';
 
 const DOCUMENT = '/content/insights?doc=Software/Markdown.md';
+const VITEPRESS = '/content/insights?doc=Software/VitePress.md';
 
 /** What GitHub and GitLab add to Markdown, with this extension's own sample document. */
 test.describe('Markdown features', () => {
@@ -61,5 +62,44 @@ test.describe('Markdown features', () => {
     await expect(code('typoscript').locator('[class^="tok-"]').first()).toBeVisible();
     await expect(code('unknown').locator('span')).toHaveCount(0);
     expect(await code('bash').textContent()).toBe('# Install <b>it</b>\nexport TARGET="/opt"\nsudo apt install -y "$TARGET"\n');
+  });
+
+  test('VitePress containers are callouts and folds, a code group its blocks', async ({ page }) => {
+    const frame = await openModule(page, VITEPRESS);
+    const article = frame.locator('.boombox-insights__document');
+
+    await expect(article.locator('.callout-title')).toHaveText(['Tip', 'Mind the volume', 'Danger']);
+    await expect(article.locator('details[open] > summary')).toHaveText('Pins');
+    await expect(article.getByText('Pin 12 is SCLK.')).toBeVisible();
+    await expect(article.locator('code.language-sh [class^="tok-"]').first()).toBeVisible();
+    await expect(article.locator('code.language-ts [class^="tok-"]').first()).toBeVisible();
+    await expect(article).not.toContainText(':::');
+    await expect(article).not.toContainText('[[toc]]');
+  });
+
+  test('VitePress links from the root reach public/ and the documents', async ({ page }) => {
+    const frame = await openModule(page, VITEPRESS);
+    const image = frame.getByRole('img', { name: 'Wiring overview' });
+
+    await expect(image).toBeVisible();
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(200);
+    await frame.locator('.boombox-insights__document').getByRole('link', { name: 'wiring' }).click();
+    await expect(frame.locator('h1')).toHaveText('Wiring');
+  });
+
+  test('a document in node_modules is neither listed, found nor opened', async ({ page }) => {
+    const frame = await openModule(page, VITEPRESS);
+    const menu = frame.locator('.boombox-insights__menu');
+    // On a phone the documents and the search are folded away.
+    if (!(await menu.evaluate((details: HTMLDetailsElement) => details.open))) {
+      await menu.getByText('Documents', { exact: true }).click();
+    }
+
+    await expect(frame.getByRole('navigation', { name: 'Documents' })).not.toContainText('A dependency');
+    await frame.getByRole('searchbox', { name: 'Search the documentation' }).fill('left-pad');
+    await expect(frame.getByText('Nothing found.')).toBeVisible();
+
+    const opened = await openModule(page, '/content/insights?doc=node_modules/left-pad/README.md');
+    await expect(opened.locator('h1')).toHaveText('Boombox documentation');
   });
 });

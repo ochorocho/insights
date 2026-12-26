@@ -258,6 +258,27 @@
     margin: 1rem 0;
   }
 
+  /* VitePress' "::: details" */
+  details {
+    margin: 1rem 0;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--typo3-component-border-color);
+    border-radius: var(--typo3-component-border-radius);
+
+    > summary {
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    &[open] > summary {
+      margin-bottom: 0.5rem;
+    }
+
+    > :last-child {
+      margin-bottom: 0;
+    }
+  }
+
   .footnotes {
     font-size: 0.875em;
   }

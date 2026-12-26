@@ -275,6 +275,103 @@ final class DocumentationTreeTest extends TestCase
         self::assertNull($tree->download('shown.json'));
     }
 
+    /** Documents and files in node_modules/ and Archive/, at the top and further down */
+    private function folderWithDependencies(): string
+    {
+        $folder = $this->temporaryFolder();
+        foreach (['node_modules/pkg', 'Guide/node_modules/pkg', 'Archive/2019', 'Guide/Archive'] as $sub) {
+            mkdir($folder . '/' . $sub, 0777, true);
+            file_put_contents($folder . '/' . $sub . '/README.md', "# Inside\n");
+            file_put_contents($folder . '/' . $sub . '/data.json', '{}');
+            file_put_contents($folder . '/' . $sub . '/logo.png', 'png');
+        }
+
+        return $folder;
+    }
+
+    #[Test]
+    public function nodeModulesAreLeftOutByDefault(): void
+    {
+        $tree = new DocumentationTree($this->folderWithDependencies());
+
+        self::assertSame(
+            ['README.md', 'Archive/2019/README.md', 'Guide/Archive/README.md'],
+            array_column($tree->documents(), 'path'),
+        );
+    }
+
+    /** @return iterable<string, array{string, list<string>}> */
+    public static function excludedFolders(): iterable
+    {
+        yield 'a name, at any depth' => ['Archive', ['README.md', 'node_modules/pkg/README.md', 'Guide/node_modules/pkg/README.md']];
+        yield 'a path, only there' => ['Archive/2019', ['README.md', 'node_modules/pkg/README.md', 'Guide/Archive/README.md', 'Guide/node_modules/pkg/README.md']];
+        yield 'several, with spaces and slashes' => [' node_modules , /Archive/ ', ['README.md']];
+        yield 'none' => ['', ['README.md', 'node_modules/pkg/README.md', 'Archive/2019/README.md', 'Guide/Archive/README.md', 'Guide/node_modules/pkg/README.md']];
+    }
+
+    /** @param list<string> $expected */
+    #[Test]
+    #[DataProvider('excludedFolders')]
+    public function excludedFoldersAreLeftOut(string $excluded, array $expected): void
+    {
+        $tree = new DocumentationTree($this->folderWithDependencies(), $excluded);
+
+        self::assertEqualsCanonicalizing($expected, array_column($tree->documents(), 'path'));
+    }
+
+    #[Test]
+    public function nothingInAnExcludedFolderIsRead(): void
+    {
+        $folder = $this->folderWithDependencies();
+        symlink($folder . '/node_modules/pkg/README.md', $folder . '/Linked.md');
+        $tree = new DocumentationTree($folder);
+
+        self::assertNull($tree->find('node_modules/pkg/README.md'));
+        self::assertNull($tree->find('Linked.md'));
+        self::assertNull($tree->download('Guide/node_modules/pkg/data.json'));
+        self::assertNull($tree->image('node_modules/pkg/logo.png'));
+        self::assertNotNull($tree->download('Archive/2019/data.json'));
+    }
+
+    #[Test]
+    public function aVitepressFolderStartsWithItsIndexAndLeavesOutDotFolders(): void
+    {
+        $tree = new DocumentationTree(__DIR__ . '/../Fixtures/VitePress');
+
+        self::assertSame(['index.md', 'guide/index.md', 'guide/setup.md'], array_column($tree->documents(), 'path'));
+    }
+
+    /** @return iterable<string, array{string, string, array{path: string, fragment: string}|null}> */
+    public static function vitepressLinks(): iterable
+    {
+        yield 'from the root' => ['index.md', '/guide/setup', ['path' => 'guide/setup.md', 'fragment' => '']];
+        yield 'as HTML' => ['index.md', '/guide/setup.html#first-start', ['path' => 'guide/setup.md', 'fragment' => 'first-start']];
+        yield 'without .md' => ['guide/index.md', 'setup', ['path' => 'guide/setup.md', 'fragment' => '']];
+        yield 'a folder' => ['index.md', '/guide/', ['path' => 'guide/index.md', 'fragment' => '']];
+        yield 'the root folder' => ['guide/index.md', '../', ['path' => 'index.md', 'fragment' => '']];
+        yield 'no document' => ['index.md', '/guide/missing', null];
+        yield 'another site' => ['index.md', '//example.org/guide/setup', null];
+    }
+
+    /** @param array{path: string, fragment: string}|null $expected */
+    #[Test]
+    #[DataProvider('vitepressLinks')]
+    public function vitepressLinksLeadToDocuments(string $from, string $href, ?array $expected): void
+    {
+        self::assertSame($expected, (new DocumentationTree(__DIR__ . '/../Fixtures/VitePress'))->resolveLink($from, $href));
+    }
+
+    #[Test]
+    public function aRootAddressOfAFileIsInPublic(): void
+    {
+        $tree = new DocumentationTree(__DIR__ . '/../Fixtures/VitePress');
+
+        self::assertSame('public/wiring.svg', $tree->resolveImage('guide/setup.md', '/wiring.svg'));
+        self::assertSame('public/dashboard.json', $tree->resolveDownload('index.md', '/dashboard.json'));
+        self::assertNull($tree->resolveImage('index.md', '/public/wiring.svg'));
+        self::assertNull($tree->resolveImage('index.md', '//example.org/wiring.svg'));
+    }
+
     #[Test]
     public function withoutTheFolderThereAreNoDocuments(): void
     {

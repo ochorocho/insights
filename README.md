@@ -10,6 +10,25 @@ beyond it: alerts (`> [!NOTE]`, with GitLab's own titles), footnotes and front
 matter, which is not shown but whose `title` names a document without a
 heading. Images in the documentation folder are shown, images from the web are
 blocked by the backend's Content Security Policy. Raw HTML is escaped.
+`[[toc]]` and GitLab's `[[_TOC_]]` are left out: the module shows the contents
+beside the text.
+
+A VitePress site's pages show as VitePress shows them:
+
+- `::: tip`, `::: info`, `::: warning` and `::: danger`, with an optional
+  title after the name, are callouts like the alerts. `::: details` folds its
+  text (`{open}` after the title unfolds it). Other containers, such as
+  `::: code-group`, show their content. A longer fence (`::::`) holds another
+  container.
+- An address from the root takes images and downloads from `public/`
+  (`/wiring.svg` is `public/wiring.svg`), and documents from the documentation
+  folder. Links without `.md` (`/guide/setup`, `setup.html`) and to a folder
+  (`/guide/`, its `index.md`) lead to the document.
+- `index.md` comes first when there is no `README.md`.
+- After a fence's language, line highlights, `:line-numbers` and a code group
+  tab's `[name]` are ignored. Code group tabs show as one block after another.
+
+Folders whose name begins with a dot, such as `.vitepress`, are not shown.
 
 Example blocks are coloured by the language after the fence: Bash, YAML, JSON,
 HTML, Fluid, XML, PHP, CSS, JavaScript, TypeScript, SQL, TypoScript, INI, diff,
@@ -42,6 +61,16 @@ YAML, TXT and CSV files these link, so do not point it at a folder with configur
 
 The project root and the folders above it are refused. Symlinks that lead
 outside the folder are ignored, and hidden files are never served.
+
+Folders in the documentation folder are left out with `excludeFolders`, a
+comma-separated list; by default `node_modules`. A name leaves out every folder
+of that name, at any depth; a path, such as `Archive/2019`, only that folder:
+
+```php
+$GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['insights']['excludeFolders'] = 'node_modules, Archive/2019';
+```
+
+Their Markdown files are not listed or searched, and nothing in them is served.
 
 ## Module position
 

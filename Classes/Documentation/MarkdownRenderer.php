@@ -193,6 +193,7 @@ final readonly class MarkdownRenderer
         $environment->addExtension(new ExternalLinkExtension());
         $environment->addExtension(new FootnoteExtension());
         $environment->addExtension(new AlertExtension());
+        $environment->addExtension(new VitePressExtension());
         $environment->addExtension(new HeadingPermalinkExtension());
         $environment->addExtension(new DefaultAttributesExtension());
 
