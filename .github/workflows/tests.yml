@@ -49,6 +49,12 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
+      # The package ships the build: it must match the sources
+      - run: npm run build
+      - name: Committed build is current
+        run: |
+          git status --porcelain -- Resources/Public/Dist
+          test -z "$(git status --porcelain -- Resources/Public/Dist)"
 
   # ddev start installs TYPO3 with the test data and builds the assets
   e2e:

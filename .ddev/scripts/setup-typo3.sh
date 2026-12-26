@@ -44,5 +44,5 @@ npm run build
 "${TYPO3}" cache:flush
 
 echo
-echo "Insights: ${DDEV_PRIMARY_URL}/typo3/module/boombox/insights  (${ADMIN_USER} / ${ADMIN_PASS})"
+echo "Insights: ${DDEV_PRIMARY_URL}/typo3/module/content/insights  (${ADMIN_USER} / ${ADMIN_PASS})"
 echo "Tests:    ddev playwright test"

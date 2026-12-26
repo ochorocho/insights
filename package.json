@@ -15,8 +15,7 @@
     "@playwright/test": "1.65.1",
     "@types/node": "^24.19.2",
     "typescript": "^7.0.2",
-    "vite": "^7.3.0",
-    "vite-plugin-typo3": "^3.0.0"
+    "vite": "^7.3.0"
   },
   "dependencies": {
     "@codemirror/legacy-modes": "^6.5.5",

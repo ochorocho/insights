@@ -14,3 +14,4 @@
 /tsconfig.json export-ignore
 /vite.config.ts export-ignore
 /Tests/Unit/Fixtures/Flavors/Windows.md -text
+/.github/ export-ignore

@@ -1,13 +1,15 @@
 <html
     xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
-    xmlns:vite="http://typo3.org/ns/Praetorius/ViteAssetCollector/ViewHelpers"
     data-namespace-typo3-fluid="true"
 >
 
 <f:layout name="Module" />
 
 <f:section name="Content">
-    <vite:asset entry="EXT:insights/Resources/Private/Assets/Backend/insights.ts" />
+    <f:be.pageRenderer
+        includeCssFiles="{0: 'EXT:insights/Resources/Public/Dist/insights.css'}"
+        includeJavaScriptModules="{0: '@ochorocho/insights/insights.js'}"
+    />
 
     <div class="boombox-insights">
         <details class="boombox-insights__menu" id="boombox-insights-pages" open>

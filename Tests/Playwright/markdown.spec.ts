@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openModule } from './support/backend.ts';
 
-const DOCUMENT = '/boombox/insights?doc=Software/Markdown.md';
+const DOCUMENT = '/content/insights?doc=Software/Markdown.md';
 
 /** What GitHub and GitLab add to Markdown, with this extension's own sample document. */
 test.describe('Markdown features', () => {

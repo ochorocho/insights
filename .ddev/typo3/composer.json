@@ -6,13 +6,10 @@
 	"minimum-stability": "dev",
 	"prefer-stable": true,
 	"repositories": [
-		{ "type": "path", "url": "../", "options": { "symlink": true } },
-		{ "type": "path", "url": "../Tests/Fixtures/Extensions/*", "options": { "symlink": true } }
+		{ "type": "path", "url": "../", "options": { "symlink": true } }
 	],
 	"require": {
-		"ochorocho/boombox": "@dev",
 		"ochorocho/insights": "@dev",
-		"praetorius/vite-asset-collector": "dev-main as 2.0.0",
 		"typo3/cms-backend": "dev-main",
 		"typo3/cms-core": "dev-main",
 		"typo3/cms-extbase": "dev-main",

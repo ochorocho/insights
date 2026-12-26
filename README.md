@@ -15,8 +15,17 @@ Example blocks are coloured by the language after the fence: Bash, YAML, JSON,
 HTML, Fluid, XML, PHP, CSS, JavaScript, TypeScript, SQL, TypoScript, INI, diff,
 Dockerfile, nginx and Python.
 
-It registers the module `boombox_insights` at `/module/boombox/insights`,
-under the Boombox group of `EXT:boombox`.
+It registers the module `ochorocho_insights` at `/module/content/insights`, as
+the last entry of the Content group, without the page tree.
+
+## Installation
+
+```bash
+composer require ochorocho/insights
+```
+
+TYPO3 v15 and PHP 8.5 or later. The JavaScript and CSS ship built: the site
+needs no Node.js or Vite.
 
 ## Configuration
 
@@ -34,6 +43,49 @@ YAML, TXT and CSV files these link, so do not point it at a folder with configur
 The project root and the folders above it are refused. Symlinks that lead
 outside the folder are ignored, and hidden files are never served.
 
+## Module position
+
+The module's place comes from its `parent` and `position`. To move it, change
+them with a listener to `BeforeModuleCreationEvent` in your site package, for
+example to the top of the Help group:
+
+```php
+<?php
+
+namespace MyVendor\MySite\EventListener;
+
+use TYPO3\CMS\Backend\Module\BeforeModuleCreationEvent;
+use TYPO3\CMS\Core\Attribute\AsEventListener;
+
+#[AsEventListener]
+final class MoveInsightsModule
+{
+    public function __invoke(BeforeModuleCreationEvent $event): void
+    {
+        if ($event->getIdentifier() !== 'ochorocho_insights') {
+            return;
+        }
+        $event->setConfigurationValue('parent', 'help');
+        $event->setConfigurationValue('position', ['top']);
+    }
+}
+```
+
+- `parent`: the identifier of a group, such as `content`, `media`, `site`,
+  `admin`, `system`, `user` or `help`, or one of your own. `''` makes Insights
+  a group of its own in the main menu.
+- `position`: `['top']`, `['bottom']`, `['before' => 'web_list']` or
+  `['after' => 'web_list']`, with the identifier of a module in the same group.
+
+Flush the caches afterwards. The URL stays `/module/content/insights`.
+
+To hide the module from some editors, leave it out of their backend group's
+module access, or hide it in User TSconfig:
+
+```typoscript
+options.hideModules := addToList(ochorocho_insights)
+```
+
 ## Development
 
 ```bash
@@ -41,13 +93,14 @@ ddev start
 ```
 
 installs TYPO3 v15 in `Build/` with the extension, sample documents and an
-admin, and builds the assets. Then open
-<https://insights.ddev.site/typo3/module/boombox/insights> (`admin` /
+admin, and builds the assets into `Resources/Public/Dist/`. That build is
+committed, because the package ships it: commit it with every change to
+`Resources/Private/Assets/`. CI fails if it is out of date. Then open
+<https://insights.ddev.site/typo3/module/content/insights> (`admin` /
 `Password.1`). `Build/` is generated and not in Git.
 
 The documents are in `Tests/Playwright/Fixtures/Documentation/`: an edited one
-shows on the next reload. `EXT:boombox` is a stand-in with only the module
-group, in `Tests/Fixtures/Extensions/boombox/`.
+shows on the next reload.
 
 ## Tests
 

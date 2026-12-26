@@ -28,7 +28,7 @@ use TYPO3\CMS\Core\Imaging\IconSize;
 #[AsController]
 final readonly class InsightsController
 {
-    private const ROUTE = 'boombox_insights';
+    private const ROUTE = 'ochorocho_insights';
 
     public function __construct(
         private ModuleTemplateFactory $moduleTemplateFactory,

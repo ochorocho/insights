@@ -42,7 +42,8 @@ php:
 
 typecheck:
   extends: .always
-  image: node:24-slim
+  # Not slim: the build check needs git
+  image: node:24
   cache:
     key:
       files:
@@ -52,6 +53,10 @@ typecheck:
   script:
     - npm ci --cache .npm --prefer-offline --no-audit --no-fund
     - npm run typecheck
+    # The package ships the build: it must match the sources
+    - npm run build
+    - git status --porcelain -- Resources/Public/Dist
+    - test -z "$(git status --porcelain -- Resources/Public/Dist)"
 
 # The browser tests, in the container of the ochorocho/ddev-playwright add-on.
 # "ddev start" installs TYPO3 with the test data and builds the assets.

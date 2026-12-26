@@ -3,15 +3,18 @@
 use Ochorocho\Insights\Controller\InsightsController;
 
 /**
- * The project's documentation, under EXT:boombox's group. Identifier and
- * path stay what they were in EXT:boombox: bookmarks and module state.
+ * The project's documentation, last in the Content group. README.md tells how
+ * to move it.
  */
 return [
-    'boombox_insights' => [
-        'parent' => 'boombox',
+    'ochorocho_insights' => [
+        'parent' => 'content',
+        'position' => ['bottom'],
+        // No page tree: the documents have their own navigation
+        'inheritNavigationComponentFromMainModule' => false,
         'access' => 'user',
-        'path' => '/module/boombox/insights',
-        'iconIdentifier' => 'boombox-module-insights',
+        'path' => '/module/content/insights',
+        'iconIdentifier' => 'ochorocho-insights-module',
         'labels' => 'insights.modules.insights',
         'routes' => [
             '_default' => [

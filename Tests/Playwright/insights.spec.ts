@@ -27,7 +27,7 @@ test.describe('Insights', () => {
   test.describe.configure({ timeout: 90_000 });
 
   test('Insights lists every document and opens the README first', async ({ page }) => {
-    const frame = await openModule(page, '/boombox/insights');
+    const frame = await openModule(page, '/content/insights');
 
     await expect(frame.locator('h1')).toHaveText('Boombox documentation');
     const nav = await documents(frame);
@@ -38,7 +38,7 @@ test.describe('Insights', () => {
   });
 
   test('Insights draws the diagrams and keeps links between documents inside', async ({ page }) => {
-    const frame = await openModule(page, '/boombox/insights?doc=Hardware/Wiring.md');
+    const frame = await openModule(page, '/content/insights?doc=Hardware/Wiring.md');
 
     await expect(frame.locator('h1')).toHaveText('Wiring');
     await expect(frame.locator('.boombox-insights__diagram svg').first()).toBeVisible();
@@ -54,7 +54,7 @@ test.describe('Insights', () => {
 
   test('on a phone the documents fold away above the text', async ({ page, isMobile }) => {
     test.skip(!isMobile || (page.viewportSize()?.width ?? 0) > 767, 'one column only on a phone');
-    const frame = await openModule(page, '/boombox/insights');
+    const frame = await openModule(page, '/content/insights');
 
     await expect(frame.getByRole('navigation', { name: 'Documents' })).toBeHidden();
     await (await documents(frame)).getByRole('link', { name: 'Wiring', exact: true }).click();
@@ -62,7 +62,7 @@ test.describe('Insights', () => {
   });
 
   test('a diagram opens over the frame to zoom, fit and close', async ({ page }) => {
-    const frame = await openModule(page, '/boombox/insights?doc=Hardware/Wiring.md');
+    const frame = await openModule(page, '/content/insights?doc=Hardware/Wiring.md');
     const diagram = frame.locator('.boombox-insights__diagram').first();
 
     await diagram.click();
@@ -88,7 +88,7 @@ test.describe('Insights', () => {
   test('the last document is reached by scrolling the pages, not cut off below the window', async ({ page, isMobile }) => {
     test.skip(isMobile && (page.viewportSize()?.width ?? 0) <= 767, 'a phone folds the pages away above the text');
     await page.setViewportSize({ width: (page.viewportSize() as { width: number }).width, height: 600 });
-    const frame = await openModule(page, '/boombox/insights');
+    const frame = await openModule(page, '/content/insights');
     const nav = await documents(frame);
     const last = nav.getByRole('link').last();
 
@@ -100,7 +100,7 @@ test.describe('Insights', () => {
   test('the current document scrolls under the search, not over it', async ({ page, isMobile }) => {
     test.skip(isMobile && (page.viewportSize()?.width ?? 0) <= 767, 'a phone folds the pages away above the text');
     await page.setViewportSize({ width: (page.viewportSize() as { width: number }).width, height: 600 });
-    const frame = await openModule(page, '/boombox/insights');
+    const frame = await openModule(page, '/content/insights');
     const search = frame.getByRole('searchbox', { name: 'Search the documentation' });
     const current = (await documents(frame)).locator('[aria-current="page"]');
 
@@ -118,7 +118,7 @@ test.describe('Insights', () => {
 
   test('the pages hide from the top bar, and stay hidden on the next page', async ({ page, isMobile }) => {
     test.skip(isMobile, 'a phone folds the pages away already');
-    const frame = await openModule(page, '/boombox/insights?doc=Hardware/Wiring.md');
+    const frame = await openModule(page, '/content/insights?doc=Hardware/Wiring.md');
     const toggle = frame.getByRole('button', { name: 'Hide pages' });
     const pages = frame.getByRole('navigation', { name: 'Documents' });
 
@@ -126,7 +126,7 @@ test.describe('Insights', () => {
     await expect(pages).toBeHidden();
     await expect(frame.getByRole('button', { name: 'Show pages' })).toHaveAttribute('aria-expanded', 'false');
 
-    await page.goto('/typo3/module/boombox/insights?doc=README.md');
+    await page.goto('/typo3/module/content/insights?doc=README.md');
     await expect(frame.locator('h1')).toHaveText('Boombox documentation');
     await expect(pages).toBeHidden();
 
@@ -135,7 +135,7 @@ test.describe('Insights', () => {
   });
 
   test('the documentation is searched as you type, and a hit opens its section', async ({ page }) => {
-    const frame = await openModule(page, '/boombox/insights');
+    const frame = await openModule(page, '/content/insights');
     await documents(frame);
     const field = frame.getByRole('searchbox', { name: 'Search the documentation' });
     const results = frame.locator('[data-docs-list]');
@@ -177,7 +177,7 @@ test.describe('Insights', () => {
 
   test('an example block is copied with its Copy button', async ({ page, context, baseURL }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(baseURL as string).origin });
-    const frame = await openModule(page, '/boombox/insights?doc=Software/DeviceSetup.md');
+    const frame = await openModule(page, '/content/insights?doc=Software/DeviceSetup.md');
     const example = frame.locator('.boombox-insights__example').first();
     const copy = example.getByRole('button', { name: 'Copy the example' });
 
@@ -194,7 +194,7 @@ test.describe('Insights', () => {
   });
 
   test('a file a document links is downloaded, not opened', async ({ page }) => {
-    const frame = await openModule(page, '/boombox/insights?doc=Software/Metrics.md');
+    const frame = await openModule(page, '/content/insights?doc=Software/Metrics.md');
     const downloading = page.waitForEvent('download');
 
     await frame.locator('.boombox-insights__document').getByRole('link', { name: 'boombox-grafana-dashboard.json' }).click();
@@ -205,14 +205,14 @@ test.describe('Insights', () => {
   });
 
   test('Insights hands out no file outside the documentation', async ({ page }) => {
-    const frame = await openModule(page, '/boombox/insights?doc=Software/Metrics.md');
+    const frame = await openModule(page, '/content/insights?doc=Software/Metrics.md');
     const href = await frame.locator('.boombox-insights__document').getByRole('link', { name: 'boombox-grafana-dashboard.json' }).getAttribute('href');
 
     expect((await page.request.get((href as string).replace(/download=[^&]+/, 'download=..%2Fcomposer.json'))).status()).toBe(404);
   });
 
   test('a download needs a document that links it', async ({ page }) => {
-    const frame = await openModule(page, '/boombox/insights?doc=Software/Metrics.md');
+    const frame = await openModule(page, '/content/insights?doc=Software/Metrics.md');
     const href = (await frame.locator('.boombox-insights__document').getByRole('link', { name: 'boombox-grafana-dashboard.json' }).getAttribute('href')) as string;
 
     const linked = await page.request.get(href);
@@ -224,7 +224,7 @@ test.describe('Insights', () => {
   });
 
   test('Insights refuses a path outside the documentation', async ({ page }) => {
-    const frame = await openModule(page, '/boombox/insights?doc=../composer.json');
+    const frame = await openModule(page, '/content/insights?doc=../composer.json');
 
     await expect(frame.locator('h1')).toHaveText('Boombox documentation');
   });

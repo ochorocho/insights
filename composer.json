@@ -3,11 +3,29 @@
   "type": "typo3-cms-extension",
   "description": "Insights: the project's documentation as a backend module, searchable, with its diagrams",
   "license": "GPL-2.0-or-later",
+  "keywords": [
+    "TYPO3",
+    "extension",
+    "backend",
+    "documentation",
+    "markdown",
+    "mermaid"
+  ],
+  "homepage": "https://github.com/ochorocho/insights",
+  "authors": [
+    {
+      "name": "Jochen",
+      "homepage": "https://github.com/ochorocho",
+      "role": "Developer"
+    }
+  ],
+  "support": {
+    "issues": "https://github.com/ochorocho/insights/issues",
+    "source": "https://github.com/ochorocho/insights"
+  },
   "require": {
     "php": "^8.5",
     "league/commonmark": "^2.7",
-    "ochorocho/boombox": "@dev",
-    "praetorius/vite-asset-collector": "^1.14 || ^2.0",
     "symfony/yaml": "^8.2",
     "typo3/cms-backend": "^15.0",
     "typo3/cms-core": "^15.0"
