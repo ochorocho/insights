@@ -1,3 +1,6 @@
+---
+modules: site_configuration
+---
 # Configuration
 
 Settings are kept on the speaker.

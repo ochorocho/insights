@@ -195,6 +195,44 @@ final class DocumentationTreeTest extends TestCase
         self::assertStringContainsString('A line, not front matter', $tree->read('Ruled.md'));
     }
 
+    /** @return iterable<string, array{string, list<array{path: string, title: string, fragment: string}>}> */
+    public static function modules(): iterable
+    {
+        $usage = ['path' => 'Usage.md', 'title' => 'Usage'];
+
+        yield 'one module' => ['modules: web_layout', [[...$usage, 'fragment' => '']]];
+        yield 'a list' => ["modules:\n  - records\n  - web_layout", [[...$usage, 'fragment' => '']]];
+        yield 'a section' => ["modules:\n  - web_layout#columns", [[...$usage, 'fragment' => 'columns']]];
+        yield 'named twice, the first counts' => ['modules: [web_layout#columns, web_layout#rows]', [[...$usage, 'fragment' => 'columns']]];
+        yield 'another module' => ['modules: records', []];
+        yield 'only a section' => ["modules: '#columns'", []];
+        yield 'no text' => ['modules: [1, {web_layout: columns}, null]', []];
+        yield 'nothing' => ['modules:', []];
+        yield 'not given' => ['title: Usage', []];
+    }
+
+    /** @param list<array{path: string, title: string, fragment: string}> $expected */
+    #[Test]
+    #[DataProvider('modules')]
+    public function frontMatterNamesTheModulesADocumentIsFor(string $matter, array $expected): void
+    {
+        $folder = $this->temporaryFolder();
+        file_put_contents($folder . '/Usage.md', "---\n" . $matter . "\n---\n# Usage\n");
+
+        self::assertSame($expected, (new DocumentationTree($folder))->documentsForModule('web_layout'));
+    }
+
+    #[Test]
+    public function severalDocumentsForAModuleKeepTheDocumentsOrder(): void
+    {
+        $folder = $this->temporaryFolder();
+        file_put_contents($folder . '/README.md', "[Second](B.md) [First](A.md)\n");
+        file_put_contents($folder . '/A.md', "---\nmodules: web_layout\n---\n");
+        file_put_contents($folder . '/B.md', "---\nmodules: web_layout\n---\n");
+
+        self::assertSame(['B.md', 'A.md'], array_column((new DocumentationTree($folder))->documentsForModule('web_layout'), 'path'));
+    }
+
     /** @return iterable<string, array{string, bool}> */
     public static function images(): iterable
     {

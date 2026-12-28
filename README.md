@@ -82,6 +82,28 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['insights']['entryDocument'] = 'guide/
 
 If it is not a document there, the default applies.
 
+## Links from other modules
+
+A document can be the help for a backend module: name the module in its front
+matter, and the module gets a *Documentation* button at the top right.
+
+```yaml
+---
+modules:
+  - web_layout
+  - records#filter
+---
+```
+
+- The value is one module identifier or a list. System → Configuration lists
+  the identifiers under *Backend Modules*.
+- `#filter` opens the document at that section. It is the section's anchor, as
+  in its own link (`#` beside the heading).
+- If several documents name a module, the button lists them.
+- The button shows only to users who may open Insights and have it in their
+  menu, and only in modules that show TYPO3's header with the buttons
+  (DocHeader): one that turns it off has no place for it.
+
 ## Module position
 
 The module's place comes from its `parent` and `position`. To move it, change
