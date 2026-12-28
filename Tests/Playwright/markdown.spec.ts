@@ -102,4 +102,30 @@ test.describe('Markdown features', () => {
     const opened = await openModule(page, '/content/insights?doc=node_modules/left-pad/README.md');
     await expect(opened.locator('h1')).toHaveText('Boombox documentation');
   });
+
+  test('a module links the document that names it, at its section', async ({ page }) => {
+    const frame = await openModule(page, '/user/setup');
+    // The core gives a link in the DocHeader the role of a button.
+    await frame.getByRole('button', { name: 'Documentation', exact: true }).click();
+
+    await expect(frame.locator('h1')).toHaveText('Using the speaker');
+    await expect(page).toHaveURL(/insights/);
+    expect(await frame.locator('h1').evaluate(() => location.hash)).toBe('#pairing');
+  });
+
+  test('a module several documents name lists them', async ({ page }) => {
+    const frame = await openModule(page, '/site/configuration');
+    await frame.getByRole('button', { name: 'Documentation', exact: true }).click();
+    await expect(frame.getByRole('link', { name: 'Using the speaker', exact: true })).toBeVisible();
+    await frame.getByRole('link', { name: 'Configuration', exact: true }).click();
+
+    await expect(frame.locator('h1')).toHaveText('Configuration');
+  });
+
+  test('a module no document names has no link', async ({ page }) => {
+    const frame = await openModule(page, '/content/insights');
+
+    await expect(frame.getByRole('button', { name: 'Reload' })).toBeVisible();
+    await expect(frame.getByRole('button', { name: 'Documentation', exact: true })).toHaveCount(0);
+  });
 });

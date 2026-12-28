@@ -64,6 +64,9 @@ final class DocumentationTree
     /** @var list<array{path: string, title: string, section: string}>|null */
     private ?array $documents = null;
 
+    /** @var array<string, list<array{path: string, title: string, fragment: string}>>|null By module identifier */
+    private ?array $modules = null;
+
     /**
      * @param string $excluded Comma-separated: folder names, or paths below the folder
      * @param string $entry The first document, relative to the folder; empty for README.md, else index.md
@@ -149,6 +152,27 @@ final class DocumentationTree
         return $this->documents()[0]['path'] ?? null;
     }
 
+    /**
+     * The documents whose front matter names a backend module under
+     * "modules", in the documents' order: each once, at the section after
+     * the "#" if one is given ("web_layout#columns").
+     *
+     * @return list<array{path: string, title: string, fragment: string}>
+     */
+    public function documentsForModule(string $identifier): array
+    {
+        if ($this->modules === null) {
+            $this->modules = [];
+            foreach ($this->documents() as ['path' => $path, 'title' => $title]) {
+                foreach ($this->split($path)['modules'] as $module => $fragment) {
+                    $this->modules[$module][] = ['path' => $path, 'title' => $title, 'fragment' => $fragment];
+                }
+            }
+        }
+
+        return $this->modules[$identifier] ?? [];
+    }
+
     /** A document's Markdown, without its front matter. */
     public function read(string $path): string
     {
@@ -171,17 +195,18 @@ final class DocumentationTree
     }
 
     /**
-     * A document's text and the title its front matter gives. Two rules
-     * around anything but YAML keys are no front matter and stay.
+     * A document's text, and the title and the modules (identifier => section)
+     * its front matter gives. Two rules around anything but YAML keys are no
+     * front matter and stay.
      *
-     * @return array{text: string, title: string}
+     * @return array{text: string, title: string, modules: array<string, string>}
      */
     private function split(string $path): array
     {
         $file = $this->file($path);
         $text = $file === null ? '' : (string)@file_get_contents($file);
         if (preg_match('/\A---\h*\R(.*?)^---\h*(?:\R|\z)/ms', $text, $match) !== 1) {
-            return ['text' => $text, 'title' => ''];
+            return ['text' => $text, 'title' => '', 'modules' => []];
         }
         try {
             $matter = Yaml::parse($match[1]);
@@ -189,11 +214,37 @@ final class DocumentationTree
             $matter = null;
         }
         if (!is_array($matter)) {
-            return ['text' => $text, 'title' => ''];
+            return ['text' => $text, 'title' => '', 'modules' => []];
         }
         $title = $matter['title'] ?? '';
 
-        return ['text' => substr($text, strlen($match[0])), 'title' => is_scalar($title) ? trim((string)$title) : ''];
+        return [
+            'text' => substr($text, strlen($match[0])),
+            'title' => is_scalar($title) ? trim((string)$title) : '',
+            'modules' => self::modules($matter['modules'] ?? []),
+        ];
+    }
+
+    /**
+     * One module or a list of them, each with an optional "#section". A
+     * module named twice keeps its first section.
+     *
+     * @return array<string, string>
+     */
+    private static function modules(mixed $value): array
+    {
+        $modules = [];
+        foreach (is_array($value) ? $value : [$value] as $module) {
+            if (!is_string($module)) {
+                continue;
+            }
+            [$identifier, $fragment] = array_pad(explode('#', trim($module), 2), 2, '');
+            if ($identifier !== '') {
+                $modules[$identifier] ??= $fragment;
+            }
+        }
+
+        return $modules;
     }
 
     /**
