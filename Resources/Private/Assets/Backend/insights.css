@@ -189,6 +189,16 @@
     scroll-margin-top: var(--boombox-sticky-top);
   }
 
+  /* The backend's links look like the text around them. */
+  a:not(.heading-permalink) {
+    color: var(--typo3-text-color-primary);
+    text-decoration: underline;
+  }
+
+  .callout a {
+    color: inherit;
+  }
+
   .heading-permalink {
     margin-inline-start: 0.4em;
     font-size: 0.8em;
