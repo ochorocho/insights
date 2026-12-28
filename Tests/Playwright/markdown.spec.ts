@@ -49,6 +49,14 @@ test.describe('Markdown features', () => {
     await expect(article.locator('.footnote-ref')).toBeInViewport();
   });
 
+  test('a link in the text looks like one', async ({ page }) => {
+    const frame = await openModule(page, DOCUMENT);
+    const article = frame.locator('.boombox-insights__document');
+
+    await expect(article.getByRole('link', { name: 'drawing' })).toHaveCSS('text-decoration-line', 'underline');
+    await expect(article.locator('.heading-permalink').first()).toHaveCSS('text-decoration-line', 'none');
+  });
+
   test('code is coloured by its language, its text unchanged', async ({ page }) => {
     const frame = await openModule(page, DOCUMENT);
     const code = (language: string) => frame.locator(`code.language-${language}`);
