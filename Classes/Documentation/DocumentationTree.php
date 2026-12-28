@@ -23,7 +23,7 @@ final class DocumentationTree
 {
     private const DEFAULT_FOLDER = 'Documentation';
 
-    /** The first document, whose links give the order: GitHub's, else VitePress' */
+    /** The first document unless one is configured, whose links give the order: GitHub's, else VitePress' */
     private const INDEXES = ['README.md', 'index.md'];
 
     /** Where VitePress takes files from that are addressed from the root ("/logo.svg") */
@@ -58,12 +58,19 @@ final class DocumentationTree
     /** @var list<string> Folder paths below the root that are left out */
     private readonly array $excludedPaths;
 
+    /** The configured first document, relative to the root; empty for the default */
+    private readonly string $entry;
+
     /** @var list<array{path: string, title: string, section: string}>|null */
     private ?array $documents = null;
 
-    /** @param string $excluded Comma-separated: folder names, or paths below the folder */
-    public function __construct(string $folder, string $excluded = self::DEFAULT_EXCLUDED)
+    /**
+     * @param string $excluded Comma-separated: folder names, or paths below the folder
+     * @param string $entry The first document, relative to the folder; empty for README.md, else index.md
+     */
+    public function __construct(string $folder, string $excluded = self::DEFAULT_EXCLUDED, string $entry = '')
     {
+        $this->entry = trim($entry, " \t/");
         $entries = array_values(array_filter(array_map(static fn (string $entry): string => trim($entry, " \t/"), explode(',', $excluded))));
         $this->excludedNames = array_values(array_filter($entries, static fn (string $entry): bool => !str_contains($entry, '/')));
         $this->excludedPaths = array_values(array_filter($entries, static fn (string $entry): bool => str_contains($entry, '/')));
@@ -80,8 +87,13 @@ final class DocumentationTree
         $settings = (array)$configuration->get('insights');
         $folder = $settings['documentationPath'] ?? '';
         $excluded = $settings['excludeFolders'] ?? self::DEFAULT_EXCLUDED;
+        $entry = $settings['entryDocument'] ?? '';
 
-        return new self(is_string($folder) ? $folder : '', is_string($excluded) ? $excluded : self::DEFAULT_EXCLUDED);
+        return new self(
+            is_string($folder) ? $folder : '',
+            is_string($excluded) ? $excluded : self::DEFAULT_EXCLUDED,
+            is_string($entry) ? $entry : '',
+        );
     }
 
     /** @return list<array{path: string, title: string, section: string}> */
@@ -91,7 +103,7 @@ final class DocumentationTree
             return $this->documents;
         }
         $paths = $this->files();
-        $index = array_values(array_intersect(self::INDEXES, $paths))[0] ?? '';
+        $index = array_values(array_intersect([$this->entry, ...self::INDEXES], $paths))[0] ?? '';
         $order = array_flip($this->linkedFrom($index, $paths));
         usort($paths, static fn (string $a, string $b): int => [$a !== $index, $order[$a] ?? PHP_INT_MAX, $a] <=> [$b !== $index, $order[$b] ?? PHP_INT_MAX, $b]);
 
@@ -387,8 +399,17 @@ final class DocumentationTree
         if ($index === '' || !in_array($index, $paths, true)) {
             return [];
         }
-        preg_match_all('/\]\(([^)\s#]+\.md)(?:#[^)]*)?\)/', (string)file_get_contents($this->root . '/' . $index), $matches);
+        preg_match_all('/\]\(([^)\s#]+)(?:#[^)]*)?\)/', (string)file_get_contents($this->root . '/' . $index), $matches);
+        $linked = [];
+        foreach ($matches[1] as $href) {
+            // As resolveLink() does, without asking for the documents being listed here
+            $path = $this->relative($index, $href);
+            $named = $path === null ? [] : array_intersect(self::documentsNamedBy($path, str_ends_with($href, '/')), $paths);
+            if ($named !== []) {
+                $linked[] = reset($named);
+            }
+        }
 
-        return array_values(array_unique(array_filter($matches[1], static fn (string $path): bool => in_array($path, $paths, true))));
+        return array_values(array_unique($linked));
     }
 }

@@ -72,6 +72,16 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['insights']['excludeFolders'] = 'node_
 
 Their Markdown files are not listed or searched, and nothing in them is served.
 
+The module opens on `README.md`, else `index.md`, and lists the documents in the
+order that document links them; the rest follow by name. Another first document
+is set with `entryDocument`, relative to the documentation folder:
+
+```php
+$GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['insights']['entryDocument'] = 'guide/start.md';
+```
+
+If it is not a document there, the default applies.
+
 ## Module position
 
 The module's place comes from its `parent` and `position`. To move it, change

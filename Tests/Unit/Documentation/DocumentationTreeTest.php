@@ -334,11 +334,12 @@ final class DocumentationTreeTest extends TestCase
     }
 
     #[Test]
-    public function aVitepressFolderStartsWithItsIndexAndLeavesOutDotFolders(): void
+    public function aVitepressFolderStartsWithItsIndexOrderedByItsLinksAndLeavesOutDotFolders(): void
     {
         $tree = new DocumentationTree(__DIR__ . '/../Fixtures/VitePress');
 
-        self::assertSame(['index.md', 'guide/index.md', 'guide/setup.md'], array_column($tree->documents(), 'path'));
+        // The index links "/guide/setup" before "/guide/"
+        self::assertSame(['index.md', 'guide/setup.md', 'guide/index.md'], array_column($tree->documents(), 'path'));
     }
 
     /** @return iterable<string, array{string, string, array{path: string, fragment: string}|null}> */
@@ -370,6 +371,53 @@ final class DocumentationTreeTest extends TestCase
         self::assertSame('public/dashboard.json', $tree->resolveDownload('index.md', '/dashboard.json'));
         self::assertNull($tree->resolveImage('index.md', '/public/wiring.svg'));
         self::assertNull($tree->resolveImage('index.md', '//example.org/wiring.svg'));
+    }
+
+    /** A README and a guide in a folder, which link the same documents in another order. */
+    private function folderWithAGuide(): string
+    {
+        $folder = $this->temporaryFolder();
+        mkdir($folder . '/guide');
+        file_put_contents($folder . '/README.md', "# Readme\n\n[A](a.md) [B](b.md)\n");
+        file_put_contents($folder . '/a.md', "# A\n");
+        file_put_contents($folder . '/b.md', "# B\n");
+        file_put_contents($folder . '/guide/start.md', "# Start\n\n[B](../b.md) [A](../a.md)\n");
+
+        return $folder;
+    }
+
+    #[Test]
+    public function theEntryDocumentComesFirstThenTheDocumentsInTheOrderItLinksThem(): void
+    {
+        $tree = new DocumentationTree($this->folderWithAGuide(), DocumentationTree::DEFAULT_EXCLUDED, 'guide/start.md');
+
+        self::assertSame(['guide/start.md', 'b.md', 'a.md', 'README.md'], array_column($tree->documents(), 'path'));
+    }
+
+    #[Test]
+    public function theEntryDocumentMayStartWithASlash(): void
+    {
+        $tree = new DocumentationTree($this->folderWithAGuide(), DocumentationTree::DEFAULT_EXCLUDED, ' /guide/start.md ');
+
+        self::assertSame('guide/start.md', $tree->first());
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function entriesThatAreNoDocument(): iterable
+    {
+        yield 'empty' => [''];
+        yield 'missing' => ['missing.md'];
+        yield 'not Markdown' => ['data.json'];
+        yield 'outside the folder' => ['../secret.php'];
+    }
+
+    #[Test]
+    #[DataProvider('entriesThatAreNoDocument')]
+    public function withoutAnEntryDocumentTheReadmeComesFirst(string $entry): void
+    {
+        $tree = new DocumentationTree($this->folderWithAGuide(), DocumentationTree::DEFAULT_EXCLUDED, $entry);
+
+        self::assertSame(['README.md', 'a.md', 'b.md', 'guide/start.md'], array_column($tree->documents(), 'path'));
     }
 
     #[Test]

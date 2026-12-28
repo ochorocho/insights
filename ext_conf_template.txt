@@ -3,3 +3,6 @@ documentationPath = Documentation
 
 # cat=basic; type=string; label=Excluded folders: Comma-separated. A name (node_modules) leaves out every folder of that name, a path (Archive/2019) only that folder below the documentation folder. Their files are neither listed nor served.
 excludeFolders = node_modules
+
+# cat=basic; type=string; label=Entry document: The first document, whose links give the order of the others, relative to the documentation folder (guide/start.md). Empty, or not a document there: README.md, else index.md.
+entryDocument =
