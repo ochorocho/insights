@@ -28,6 +28,7 @@ final class MarkdownRendererTest extends TestCase
             static fn (string $doc, string $fragment): string => '/module?doc=' . rawurlencode($doc) . ($fragment !== '' ? '#' . $fragment : ''),
             static fn (string $file): string => '/module?download=' . rawurlencode($file),
             static fn (string $file): string => '/module?image=' . rawurlencode($file),
+            static fn (string $file): string => '/module?video=' . rawurlencode($file),
         );
     }
 
@@ -200,6 +201,36 @@ final class MarkdownRendererTest extends TestCase
         self::assertStringContainsString('href="/module?doc=guide%2Findex.md"', $html);
         self::assertStringContainsString('href="/module?download=public%2Fdashboard.json"', $html);
         self::assertStringContainsString('href="//example.org/page"', $html);
+    }
+
+    #[Test]
+    public function videosArePlayersThatLoadNothingBeforeAClick(): void
+    {
+        $html = $this->render('index.md', 'Videos')['html'];
+
+        self::assertStringContainsString('<video src="/module?video=public%2Fvideos%2Fsetup.webm" poster="/module?image=public%2Fvideos%2Fsetup.jpg" controls playsinline preload="none" aria-label="Set &quot;it&quot; up"></video>', $html);
+        self::assertStringContainsString('<video src="/module?video=public%2Fvideos%2Fplain.mp4" controls', $html);
+        self::assertStringNotContainsString('autoplay', $html);
+    }
+
+    #[Test]
+    public function aMissingVideoIsANote(): void
+    {
+        $html = $this->render('index.md', 'Videos')['html'];
+
+        self::assertStringContainsString('<em>The video &quot;Gone&quot; is not available.</em>', $html);
+        self::assertStringNotContainsString('gone.webm', $html);
+    }
+
+    #[Test]
+    public function aDocumentOffersTheVideosItShowsWithTheirStillPictures(): void
+    {
+        $renderer = new MarkdownRenderer(new DocumentationTree(__DIR__ . '/../Fixtures/Videos'));
+
+        self::assertTrue($renderer->offers('index.md', 'public/videos/setup.webm'));
+        self::assertTrue($renderer->offers('index.md', 'public/videos/setup.jpg'));
+        self::assertFalse($renderer->offers('other.md', 'public/videos/setup.webm'));
+        self::assertFalse($renderer->offers('other.md', 'public/videos/setup.jpg'));
     }
 
     #[Test]

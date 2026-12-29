@@ -260,7 +260,8 @@
     color: var(--typo3-text-color-variant);
   }
 
-  img {
+  img,
+  video {
     max-width: 100%;
   }
 

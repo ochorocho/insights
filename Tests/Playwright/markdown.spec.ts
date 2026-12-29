@@ -95,6 +95,28 @@ test.describe('Markdown features', () => {
     await expect(frame.locator('h1')).toHaveText('Wiring');
   });
 
+  test('a video plays, in parts, and only on a click', async ({ page }) => {
+    const frame = await openModule(page, VITEPRESS);
+    const video = frame.locator('video[aria-label="Test pattern"]');
+
+    await expect(video).toBeVisible();
+    expect(await video.evaluate((player: HTMLVideoElement) => [player.paused, player.preload])).toEqual([true, 'none']);
+    await video.evaluate((player: HTMLVideoElement) => {
+      player.muted = true;
+      return player.play();
+    });
+    await expect.poll(() => video.evaluate((player: HTMLVideoElement) => player.currentTime)).toBeGreaterThan(0);
+    expect(await video.evaluate((player: HTMLVideoElement) => player.videoWidth)).toBe(320);
+    await expect(frame.getByText('The video "Never recorded" is not available.')).toBeVisible();
+
+    const src = (await video.getAttribute('src')) as string;
+    const part = await page.request.get(src, { headers: { Range: 'bytes=0-1' } });
+    expect(part.status()).toBe(206);
+    expect(part.headers()['content-range']).toMatch(/^bytes 0-1\/\d+$/);
+    expect((await part.body()).length).toBe(2);
+    expect((await page.request.get(src.replace(/doc=[^&]+/, 'doc=README.md'))).status()).toBe(404);
+  });
+
   test('a document in node_modules is neither listed, found nor opened', async ({ page }) => {
     const frame = await openModule(page, VITEPRESS);
     const menu = frame.locator('.boombox-insights__menu');
