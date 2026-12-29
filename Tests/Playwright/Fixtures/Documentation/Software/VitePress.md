@@ -39,3 +39,9 @@ export const volume = 40;
 ![Wiring overview](/wiring-overview.svg)
 
 Back to the [wiring](/Hardware/Wiring) and the [start](/).
+
+## Videos
+
+![Test pattern](/videos/pattern.webm)
+
+![Never recorded](/videos/nowhere.webm)

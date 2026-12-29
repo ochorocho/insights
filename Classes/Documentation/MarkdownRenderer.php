@@ -34,7 +34,7 @@ use League\CommonMark\Renderer\HtmlRenderer;
  * headings with the anchors GitHub gives them (so "#no-sound" keeps
  * working), links to other documents turned into links inside the module,
  * links to files beside them into downloads, links to the web opening a
- * new tab, images beside them served by the module, and the sections for a table of contents. Raw HTML in the
+ * new tab, images and videos beside them served by the module, and the sections for a table of contents. Raw HTML in the
  * Markdown is escaped; a Mermaid block stays a code block the module's
  * script draws.
  */
@@ -46,9 +46,10 @@ final readonly class MarkdownRenderer
      * @param \Closure(string, string): string $link The module's address of a document and a fragment
      * @param \Closure(string): string $download The module's address of a file to download
      * @param \Closure(string): string $image The module's address of an image
+     * @param (\Closure(string): string)|null $video The module's address of a video; without it they stay images
      * @return array{title: string, html: string, headings: list<array{level: int, text: string, id: string}>, diagrams: bool}
      */
-    public function render(string $path, \Closure $link, \Closure $download, \Closure $image): array
+    public function render(string $path, \Closure $link, \Closure $download, \Closure $image, ?\Closure $video = null): array
     {
         $environment = $this->environment();
         $document = (new MarkdownParser($environment))->parse($this->tree->read($path));
@@ -69,8 +70,15 @@ final readonly class MarkdownRenderer
                 }
             } elseif ($node instanceof Image) {
                 $picture = $this->tree->resolveImage($path, $node->getUrl());
+                $film = $video === null ? null : $this->tree->resolveVideo($path, $node->getUrl());
                 if ($picture !== null) {
                     $node->setUrl($image($picture));
+                } elseif ($video !== null && $film !== null) {
+                    $still = $this->tree->still($film);
+                    $node->setUrl($video($film));
+                    $node->data->set(VideoRenderer::POSTER, $still === null ? '' : $image($still));
+                } elseif ($video !== null && $this->tree->namesVideo($path, $node->getUrl())) {
+                    $node->data->set(VideoRenderer::MISSING, true);
                 }
             } elseif ($node instanceof Heading) {
                 $text = trim(StringContainerHelper::getChildText($node, [HeadingPermalink::class]));
@@ -92,16 +100,20 @@ final readonly class MarkdownRenderer
         ];
     }
 
-    /** Whether a document links a file for download, or links or shows an image. */
+    /** Whether a document links a file for download, or links or shows an image or a video, with its still picture. */
     public function offers(string $path, string $file): bool
     {
         if ($this->tree->find($path) === null) {
             return false;
         }
         foreach ((new MarkdownParser($this->environment()))->parse($this->tree->read($path))->iterator() as $node) {
-            if ($node instanceof AbstractWebResource
-                && in_array($file, [$this->tree->resolveDownload($path, $node->getUrl()), $this->tree->resolveImage($path, $node->getUrl())], true)
-            ) {
+            if (!$node instanceof AbstractWebResource) {
+                continue;
+            }
+            $url = $node->getUrl();
+            $video = $node instanceof Image ? $this->tree->resolveVideo($path, $url) : null;
+            $offered = [$this->tree->resolveDownload($path, $url), $this->tree->resolveImage($path, $url), $video, $video === null ? null : $this->tree->still($video)];
+            if (in_array($file, $offered, true)) {
                 return true;
             }
         }
@@ -196,6 +208,8 @@ final readonly class MarkdownRenderer
         $environment->addExtension(new VitePressExtension());
         $environment->addExtension(new HeadingPermalinkExtension());
         $environment->addExtension(new DefaultAttributesExtension());
+        // Before CommonMark's own, which takes what this one leaves
+        $environment->addRenderer(Image::class, new VideoRenderer(), 10);
 
         return $environment;
     }

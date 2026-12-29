@@ -6,6 +6,7 @@ namespace Ochorocho\Insights\Controller;
 
 use Ochorocho\Insights\Documentation\DocumentationTree;
 use Ochorocho\Insights\Documentation\MarkdownRenderer;
+use Ochorocho\Insights\Http\ByteRange;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Backend\Attribute\AsController;
@@ -53,6 +54,10 @@ final readonly class InsightsController
         if (is_string($image)) {
             return $this->image(is_string($requested) ? $requested : '', $image);
         }
+        $video = $request->getQueryParams()['video'] ?? null;
+        if (is_string($video)) {
+            return $this->video(is_string($requested) ? $requested : '', $video, $request->getHeaderLine('Range'));
+        }
         $view = $this->moduleTemplateFactory->create($request);
         $view->setLayout(ModuleLayout::WIDE);
 
@@ -69,6 +74,7 @@ final readonly class InsightsController
             fn (string $doc, string $fragment): string => $this->url($doc, $fragment),
             fn (string $file): string => (string)$this->uriBuilder->buildUriFromRoute(self::ROUTE, ['doc' => $path, 'download' => $file]),
             fn (string $file): string => (string)$this->uriBuilder->buildUriFromRoute(self::ROUTE, ['doc' => $path, 'image' => $file]),
+            fn (string $file): string => (string)$this->uriBuilder->buildUriFromRoute(self::ROUTE, ['doc' => $path, 'video' => $file]),
         );
         $view->setTitle($document['title'], 'Insights');
         $view->assign('searchUrl', (string)$this->uriBuilder->buildUriFromRoute(self::ROUTE, ['format' => 'search']));
@@ -159,6 +165,37 @@ final readonly class InsightsController
             'Content-Length' => (string)filesize($image['file']),
             'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox",
             'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /** A video the document shows, or the part of it the player asks for. */
+    private function video(string $doc, string $path, string $range): ResponseInterface
+    {
+        $video = $this->renderer->offers($doc, $path) ? $this->tree->video($path) : null;
+        if ($video === null) {
+            return new Response('php://temp', 404);
+        }
+        $size = (int)filesize($video['file']);
+        $headers = [
+            'Content-Type' => $video['type'],
+            'Accept-Ranges' => 'bytes',
+            'X-Content-Type-Options' => 'nosniff',
+        ];
+        $part = ByteRange::fromHeader($range, $size);
+        if ($part === null) {
+            return new Response(new Stream($video['file'], 'rb'), 200, [...$headers, 'Content-Length' => (string)$size]);
+        }
+        if ($part === false) {
+            return new Response('php://temp', 416, [...$headers, 'Content-Range' => 'bytes */' . $size]);
+        }
+        $body = new Stream('php://temp', 'r+b');
+        $body->write((string)file_get_contents($video['file'], false, null, $part->start, $part->length));
+        $body->rewind();
+
+        return new Response($body, 206, [
+            ...$headers,
+            'Content-Range' => $part->header($size),
+            'Content-Length' => (string)$part->length,
         ]);
     }
 

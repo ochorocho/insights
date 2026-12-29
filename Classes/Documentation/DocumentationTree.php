@@ -17,7 +17,7 @@ use TYPO3\CMS\Core\Utility\PathUtility;
  * "/" between folder and file, and only those found here are ever read.
  *
  * Files of a few plain types beside them - a Grafana dashboard, a config
- * example - are downloads the documents link, images are shown in them.
+ * example - are downloads the documents link, images and videos are shown in them.
  */
 final class DocumentationTree
 {
@@ -44,6 +44,12 @@ final class DocumentationTree
         'webp' => 'image/webp',
         'avif' => 'image/avif',
         'svg' => 'image/svg+xml',
+    ];
+
+    /** What a document may play, with its content type */
+    private const VIDEOS = [
+        'webm' => 'video/webm',
+        'mp4' => 'video/mp4',
     ];
 
     /** As configured: relative to the project, or absolute */
@@ -304,6 +310,30 @@ final class DocumentationTree
         return $path !== null && $this->image($path) !== null ? $path : null;
     }
 
+    /** A relative address from one document resolved to a video here, else null. */
+    public function resolveVideo(string $from, string $src): ?string
+    {
+        $path = $this->relative($from, explode('#', $src, 2)[0], self::PUBLIC);
+
+        return $path !== null && $this->video($path) !== null ? $path : null;
+    }
+
+    /** Whether an address would be a video here, be it there or not. */
+    public function namesVideo(string $from, string $src): bool
+    {
+        $path = $this->relative($from, explode('#', $src, 2)[0], self::PUBLIC);
+
+        return $path !== null && isset(self::VIDEOS[self::extension($path)]);
+    }
+
+    /** A video's still picture: the JPEG of the same name beside it, else null. */
+    public function still(string $video): ?string
+    {
+        $path = substr($video, 0, -strlen(pathinfo($video, PATHINFO_EXTENSION))) . 'jpg';
+
+        return $this->image($path) !== null ? $path : null;
+    }
+
     /** The file a download names, when it is one here and not hidden: its full path, else null. */
     public function download(string $path): ?string
     {
@@ -319,8 +349,27 @@ final class DocumentationTree
      */
     public function image(string $path): ?array
     {
+        return $this->typedFile($path, self::IMAGES);
+    }
+
+    /**
+     * A video here that is not hidden: its full path and content type, else null.
+     *
+     * @return array{file: string, type: string}|null
+     */
+    public function video(string $path): ?array
+    {
+        return $this->typedFile($path, self::VIDEOS);
+    }
+
+    /**
+     * @param array<string, string> $types Content type by extension
+     * @return array{file: string, type: string}|null
+     */
+    private function typedFile(string $path, array $types): ?array
+    {
         $file = $this->visibleFile($path);
-        $type = $file === null ? null : self::IMAGES[self::extension($file)] ?? null;
+        $type = $file === null ? null : $types[self::extension($file)] ?? null;
 
         return $file === null || $type === null ? null : ['file' => $file, 'type' => $type];
     }

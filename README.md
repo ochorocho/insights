@@ -8,7 +8,10 @@ button on example blocks.
 The Markdown is GitHub Flavored Markdown, plus what GitHub and GitLab share
 beyond it: alerts (`> [!NOTE]`, with GitLab's own titles), footnotes and front
 matter, which is not shown but whose `title` names a document without a
-heading. Images in the documentation folder are shown, images from the web are
+heading. Images in the documentation folder are shown, and an image whose
+address ends in `.webm` or `.mp4` is a video player
+(`![Recording](/videos/recording.webm)`), with the JPEG of the same name beside
+it as its still picture. Images from the web are
 blocked by the backend's Content Security Policy. Raw HTML is escaped.
 `[[toc]]` and GitLab's `[[_TOC_]]` are left out: the module shows the contents
 beside the text.
@@ -20,7 +23,7 @@ A VitePress site's pages show as VitePress shows them:
   text (`{open}` after the title unfolds it). Other containers, such as
   `::: code-group`, show their content. A longer fence (`::::`) holds another
   container.
-- An address from the root takes images and downloads from `public/`
+- An address from the root takes images, videos and downloads from `public/`
   (`/wiring.svg` is `public/wiring.svg`), and documents from the documentation
   folder. Links without `.md` (`/guide/setup`, `setup.html`) and to a folder
   (`/guide/`, its `index.md`) lead to the document.
@@ -56,7 +59,7 @@ $GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS']['insights']['documentationPath'] = 'do
 ```
 
 The path is relative to the project root, or absolute. Everyone with access to
-the module can read the folder's Markdown files and open the images, JSON,
+the module can read the folder's Markdown files and open the images, videos, JSON,
 YAML, TXT and CSV files these link, so do not point it at a folder with configuration.
 
 The project root and the folders above it are refused. Symlinks that lead
